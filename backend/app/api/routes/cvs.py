@@ -2,7 +2,6 @@ import datetime
 import uuid
 from typing import Any
 
-from app.models.cv import Cv
 from fastapi import APIRouter, HTTPException
 from sqlmodel import func, select
 

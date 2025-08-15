@@ -22,6 +22,7 @@ def get_db() -> Generator[Session, None, None]:
     with Session(engine) as session:
         yield session
 
+
 """
 * this is a session dependency for the database
 * it is used to get a session object

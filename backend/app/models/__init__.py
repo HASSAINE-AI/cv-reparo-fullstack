@@ -1,12 +1,26 @@
 from sqlmodel import SQLModel
 
-from app.models.cv import Cv, CvCreate, CvPublic, CvUpdate, CvsPublic
-from app.models.models import Item, ItemBase, ItemCreate, ItemPublic, ItemUpdate, ItemsPublic, User, UserBase, UserCreate, UserPublic, UserRegister, UserUpdate, UsersPublic
+from app.models.cv import Cv, CvCreate, CvPublic, CvsPublic, CvUpdate
+from app.models.models import (
+    Item,
+    ItemBase,
+    ItemCreate,
+    ItemPublic,
+    ItemsPublic,
+    ItemUpdate,
+    User,
+    UserBase,
+    UserCreate,
+    UserPublic,
+    UserRegister,
+    UsersPublic,
+    UserUpdate,
+)
 
 __all__ = [
     "SQLModel",
     "User",
-    "UserBase", 
+    "UserBase",
     "UserCreate",
     "UserPublic",
     "UserRegister",
@@ -14,13 +28,13 @@ __all__ = [
     "UsersPublic",
     "Item",
     "ItemBase",
-    "ItemCreate", 
+    "ItemCreate",
     "ItemPublic",
     "ItemUpdate",
     "ItemsPublic",
     "Cv",
     "CvCreate",
-    "CvPublic", 
+    "CvPublic",
     "CvUpdate",
     "CvsPublic",
 ]
