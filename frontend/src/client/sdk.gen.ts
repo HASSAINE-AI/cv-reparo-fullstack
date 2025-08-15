@@ -4,6 +4,16 @@ import type { CancelablePromise } from "./core/CancelablePromise"
 import { OpenAPI } from "./core/OpenAPI"
 import { request as __request } from "./core/request"
 import type {
+  CvsReadCvsData,
+  CvsReadCvsResponse,
+  CvsCreateCvData,
+  CvsCreateCvResponse,
+  CvsReadCvData,
+  CvsReadCvResponse,
+  CvsUpdateCvData,
+  CvsUpdateCvResponse,
+  CvsDeleteCvData,
+  CvsDeleteCvResponse,
   ItemsReadItemsData,
   ItemsReadItemsResponse,
   ItemsCreateItemData,
@@ -47,6 +57,127 @@ import type {
   UtilsTestEmailResponse,
   UtilsHealthCheckResponse,
 } from "./types.gen"
+
+export class CvsService {
+  /**
+   * Read Cvs
+   * Retrieve cvs.
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @returns CvsPublic Successful Response
+   * @throws ApiError
+   */
+  public static readCvs(
+    data: CvsReadCvsData = {},
+  ): CancelablePromise<CvsReadCvsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/cvs/",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Create Cv
+   * Create new cv.
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns CvPublic Successful Response
+   * @throws ApiError
+   */
+  public static createCv(
+    data: CvsCreateCvData,
+  ): CancelablePromise<CvsCreateCvResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/cvs/",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Cv
+   * Get cv by ID.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns CvPublic Successful Response
+   * @throws ApiError
+   */
+  public static readCv(
+    data: CvsReadCvData,
+  ): CancelablePromise<CvsReadCvResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/cvs/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Cv
+   * Update an cv.
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns CvPublic Successful Response
+   * @throws ApiError
+   */
+  public static updateCv(
+    data: CvsUpdateCvData,
+  ): CancelablePromise<CvsUpdateCvResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/cvs/{id}",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Delete Cv
+   * Delete an cv.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static deleteCv(
+    data: CvsDeleteCvData,
+  ): CancelablePromise<CvsDeleteCvResponse> {
+    return __request(OpenAPI, {
+      method: "DELETE",
+      url: "/api/v1/cvs/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+}
 
 export class ItemsService {
   /**

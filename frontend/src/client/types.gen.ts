@@ -9,6 +9,31 @@ export type Body_login_login_access_token = {
   client_secret?: string | null
 }
 
+export type CvCreate = {
+  name: string
+  description?: string | null
+  content?: string | null
+}
+
+export type CvPublic = {
+  name: string
+  description?: string | null
+  content?: string | null
+  id: string
+  user_id: string
+}
+
+export type CvsPublic = {
+  data: Array<CvPublic>
+  count: number
+}
+
+export type CvUpdate = {
+  name?: string | null
+  description?: string | null
+  content?: string | null
+}
+
 export type HTTPValidationError = {
   detail?: Array<ValidationError>
 }
@@ -106,6 +131,38 @@ export type ValidationError = {
   msg: string
   type: string
 }
+
+export type CvsReadCvsData = {
+  limit?: number
+  skip?: number
+}
+
+export type CvsReadCvsResponse = CvsPublic
+
+export type CvsCreateCvData = {
+  requestBody: CvCreate
+}
+
+export type CvsCreateCvResponse = CvPublic
+
+export type CvsReadCvData = {
+  id: string
+}
+
+export type CvsReadCvResponse = CvPublic
+
+export type CvsUpdateCvData = {
+  id: string
+  requestBody: CvUpdate
+}
+
+export type CvsUpdateCvResponse = CvPublic
+
+export type CvsDeleteCvData = {
+  id: string
+}
+
+export type CvsDeleteCvResponse = Message
 
 export type ItemsReadItemsData = {
   limit?: number

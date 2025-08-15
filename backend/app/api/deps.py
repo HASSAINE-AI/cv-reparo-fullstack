@@ -11,7 +11,7 @@ from sqlmodel import Session
 from app.core import security
 from app.core.config import settings
 from app.core.db import engine
-from app.models import TokenPayload, User
+from app.models.models import TokenPayload, User
 
 reusable_oauth2 = OAuth2PasswordBearer(
     tokenUrl=f"{settings.API_V1_STR}/login/access-token"
@@ -22,7 +22,16 @@ def get_db() -> Generator[Session, None, None]:
     with Session(engine) as session:
         yield session
 
+"""
+* this is a session dependency for the database
+* it is used to get a session object
+* the session object is used to query the database
+* the session object is used to commit changes to the database
+* the session object is used to rollback changes to the database
+* the session object is used to close the database connection
+* the session object is used to get a session object
 
+"""
 SessionDep = Annotated[Session, Depends(get_db)]
 TokenDep = Annotated[str, Depends(reusable_oauth2)]
 
