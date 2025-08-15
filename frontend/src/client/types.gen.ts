@@ -13,6 +13,8 @@ export type CvCreate = {
   name: string
   description?: string | null
   content?: string | null
+  created_at?: string
+  updated_at?: string
 }
 
 export type CvPublic = {
@@ -29,9 +31,10 @@ export type CvsPublic = {
 }
 
 export type CvUpdate = {
-  name?: string | null
+  name: string
   description?: string | null
   content?: string | null
+  updated_at?: string
 }
 
 export type HTTPValidationError = {
