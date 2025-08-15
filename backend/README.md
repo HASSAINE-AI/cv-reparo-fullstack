@@ -19,6 +19,13 @@ From `./backend/` you can install all the dependencies with:
 $ uv sync
 ```
 
+
+To Format the code in backend run this command:
+
+```console
+$ uv run ruff check app --fix
+```
+
 Then you can activate the virtual environment with:
 
 ```console
