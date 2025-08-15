@@ -1,5 +1,5 @@
 import uuid
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
 from pydantic import EmailStr
 from sqlmodel import Field, Relationship, SQLModel
@@ -116,7 +116,5 @@ class NewPassword(SQLModel):
 
 
 # Import for type checking
-from typing import TYPE_CHECKING
-
 if TYPE_CHECKING:
     from app.models.cv import Cv
