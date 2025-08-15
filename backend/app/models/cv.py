@@ -1,6 +1,6 @@
-import uuid
 import datetime
-from typing import Optional
+import uuid
+from typing import TYPE_CHECKING, Optional
 
 from sqlmodel import Field, Relationship, SQLModel
 
@@ -46,7 +46,6 @@ class CvsPublic(SQLModel):
 
 
 # Import for type checking
-from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from app.models.models import User
