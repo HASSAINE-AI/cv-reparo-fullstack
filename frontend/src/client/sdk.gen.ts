@@ -14,6 +14,13 @@ import type {
   CvsUpdateCvResponse,
   CvsDeleteCvData,
   CvsDeleteCvResponse,
+  CvsUploadCvFileData,
+  CvsUploadCvFileResponse,
+  CvsListCvFilesResponse,
+  CvsDownloadCvFileData,
+  CvsDownloadCvFileResponse,
+  CvsDeleteCvFileData,
+  CvsDeleteCvFileResponse,
   ItemsReadItemsData,
   ItemsReadItemsResponse,
   ItemsCreateItemData,
@@ -171,6 +178,87 @@ export class CvsService {
       url: "/api/v1/cvs/{id}",
       path: {
         id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Upload Cv File
+   * Upload a cv file.
+   * @param data The data for the request.
+   * @param data.formData
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static uploadCvFile(
+    data: CvsUploadCvFileData,
+  ): CancelablePromise<CvsUploadCvFileResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/cvs/files/upload",
+      formData: data.formData,
+      mediaType: "multipart/form-data",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * List Cv Files
+   * List all cv files.
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static listCvFiles(): CancelablePromise<CvsListCvFilesResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/cvs/files/list",
+    })
+  }
+
+  /**
+   * Download Cv File
+   * Download a cv file.
+   * @param data The data for the request.
+   * @param data.fileName
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static downloadCvFile(
+    data: CvsDownloadCvFileData,
+  ): CancelablePromise<CvsDownloadCvFileResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/cvs/files/{file_name}/download",
+      path: {
+        file_name: data.fileName,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Delete Cv File
+   * Delete a cv file.
+   * @param data The data for the request.
+   * @param data.fileName
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static deleteCvFile(
+    data: CvsDeleteCvFileData,
+  ): CancelablePromise<CvsDeleteCvFileResponse> {
+    return __request(OpenAPI, {
+      method: "DELETE",
+      url: "/api/v1/cvs/files/{file_name}",
+      path: {
+        file_name: data.fileName,
       },
       errors: {
         422: "Validation Error",
