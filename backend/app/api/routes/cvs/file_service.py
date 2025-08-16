@@ -1,6 +1,8 @@
+from typing import Any
+
 from fastapi import HTTPException, UploadFile
-from minio import Minio
-from minio.datatypes import BaseHTTPResponse
+from minio import Minio  # type: ignore
+from minio.datatypes import BaseHTTPResponse  # type: ignore
 
 
 def upload_file(minio_client: Minio, bucket_name: str, file: UploadFile) -> str | None:
@@ -30,7 +32,9 @@ def download_file(
         raise HTTPException(status_code=500, detail=str(e))
 
 
-def list_all_files(minio_client: Minio, bucket_name: str) -> list[str] | None:
+def list_all_files(
+    minio_client: Minio, bucket_name: str
+) -> list[dict[str, Any]] | None:
     try:
         objects = minio_client.list_objects(bucket_name)
         return [
@@ -53,7 +57,7 @@ def delete_file(minio_client: Minio, bucket_name: str, file_name: str) -> bool:
         raise HTTPException(status_code=500, detail=str(e))
 
 
-def close_minio_response(resp):
+def close_minio_response(resp: BaseHTTPResponse) -> None:
     try:
         resp.close()  # closes the HTTPResponse / file descriptor
     finally:

@@ -1,6 +1,7 @@
 import datetime
 import os
 import uuid
+from collections.abc import Generator
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, UploadFile
@@ -120,7 +121,7 @@ def upload_cv_file(
     does_bucket_exist = minio_client.bucket_exists(str(current_user.id))
     if not does_bucket_exist:
         minio_client.make_bucket(str(current_user.id))
-    file_name = str(uuid.uuid4()).split("-")[0] + "-" + file.filename
+    file_name = str(uuid.uuid4()).split("-")[0] + "-" + (file.filename or "unknown")
     minio_client.put_object(
         bucket_name=str(current_user.id),
         object_name=file_name,
@@ -147,18 +148,24 @@ def download_cv_file(
     Download a cv file.
     """
     try:
-        response = download_file(minio_client, str(current_user.id), file_name) or None
+        response = download_file(minio_client, str(current_user.id), file_name)
+        if response is None:
+            raise HTTPException(status_code=404, detail="File not found")
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
     # Pull headers from MinIO response (fall back to sane defaults)
     content_type = response.getheader("Content-Type") or "application/octet-stream"
     content_len = response.getheader("Content-Length")
     filename = os.path.basename(file_name) or "download"
 
     # Stream generator from MinIO response
-    def chunk_iter():
-        yield from response.stream(32 * 1024)
+    def chunk_iter() -> Generator[bytes, None, None]:
+        if response and hasattr(response, "stream"):
+            yield from response.stream(32 * 1024)
+        else:
+            yield b""
 
     headers = {
         "Content-Disposition": f'attachment; filename="{filename}"',

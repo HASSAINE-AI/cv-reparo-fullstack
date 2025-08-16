@@ -5,7 +5,7 @@ import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from jwt.exceptions import InvalidTokenError
-from minio import Minio
+from minio import Minio  # type: ignore
 from pydantic import ValidationError
 from sqlmodel import Session
 
