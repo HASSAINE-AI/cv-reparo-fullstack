@@ -56,6 +56,10 @@ class Settings(BaseSettings):
     POSTGRES_USER: str
     POSTGRES_PASSWORD: str = ""
     POSTGRES_DB: str = ""
+    MINIO_ROOT_USER: str
+    MINIO_ROOT_PASSWORD: str
+    MINIO_ENDPOINT: str = "localhost:9000"
+    MINIO_SECURE: bool = False  # Use HTTP for local development
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -77,6 +81,10 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str | None = None
     EMAILS_FROM_EMAIL: EmailStr | None = None
     EMAILS_FROM_NAME: EmailStr | None = None
+
+    @property
+    def is_local(self) -> bool:
+        return self.ENVIRONMENT == "local"
 
     @model_validator(mode="after")
     def _set_default_emails_from(self) -> Self:
@@ -101,7 +109,7 @@ class Settings(BaseSettings):
                 f'The value of {var_name} is "changethis", '
                 "for security, please change it, at least for deployments."
             )
-            if self.ENVIRONMENT == "local":
+            if self.is_local:
                 warnings.warn(message, stacklevel=1)
             else:
                 raise ValueError(message)

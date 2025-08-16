@@ -5,12 +5,14 @@ import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from jwt.exceptions import InvalidTokenError
+from minio import Minio
 from pydantic import ValidationError
 from sqlmodel import Session
 
 from app.core import security
 from app.core.config import settings
 from app.core.db import engine
+from app.core.minio import get_minio_client
 from app.models.models import TokenPayload, User
 
 reusable_oauth2 = OAuth2PasswordBearer(
@@ -35,6 +37,7 @@ def get_db() -> Generator[Session, None, None]:
 """
 SessionDep = Annotated[Session, Depends(get_db)]
 TokenDep = Annotated[str, Depends(reusable_oauth2)]
+MinioDep = Annotated[Minio, Depends(get_minio_client)]
 
 
 def get_current_user(session: SessionDep, token: TokenDep) -> User:
