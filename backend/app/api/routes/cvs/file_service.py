@@ -1,8 +1,10 @@
+import os
+from collections.abc import Generator
 from typing import Any
 
 from fastapi import HTTPException, UploadFile
 from minio import Minio  # type: ignore
-from minio.datatypes import BaseHTTPResponse  # type: ignore
+from minio.datatypes import BaseHTTPResponse
 
 
 def upload_file(minio_client: Minio, bucket_name: str, file: UploadFile) -> str | None:
@@ -23,13 +25,42 @@ def upload_file(minio_client: Minio, bucket_name: str, file: UploadFile) -> str 
         raise HTTPException(status_code=500, detail=str(e))
 
 
-def download_file(
+def get_file_object(
     minio_client: Minio, bucket_name: str, file_name: str
 ) -> BaseHTTPResponse | None:
     try:
         return minio_client.get_object(bucket_name, file_name)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+def download_file(
+    minio_client: Minio, bucket_name: str, file_name: str
+) -> tuple[Generator[bytes, None, None], str, dict[str, str]]:
+    try:
+        response = get_file_object(minio_client, bucket_name, file_name)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+        # Pull headers from MinIO response (fall back to sane defaults)
+    content_type = response.getheader("Content-Type") or "application/octet-stream"
+    content_len = response.getheader("Content-Length")
+    filename = os.path.basename(file_name) or "download"
+
+    # Stream generator from MinIO response
+    def chunk_iter() -> Generator[bytes, None, None]:
+        if response and hasattr(response, "stream"):
+            yield from response.stream(32 * 1024)
+        else:
+            yield b""
+
+    headers = {
+        "Content-Disposition": f'attachment; filename="{filename}"',
+    }
+    if content_len:
+        headers["Content-Length"] = content_len
+
+    return chunk_iter(), content_type, headers
 
 
 def list_all_files(
@@ -42,6 +73,7 @@ def list_all_files(
                 "name": obj.object_name,
                 "size": obj.size,
                 "last_modified": obj.last_modified,
+                "content_type": obj.content_type,
             }
             for obj in objects
         ]

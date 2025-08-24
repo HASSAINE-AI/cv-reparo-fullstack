@@ -17,6 +17,8 @@ import type {
   CvsUploadCvFileData,
   CvsUploadCvFileResponse,
   CvsListCvFilesResponse,
+  CvsListCvFilesByIdData,
+  CvsListCvFilesByIdResponse,
   CvsDownloadCvFileData,
   CvsDownloadCvFileResponse,
   CvsDeleteCvFileData,
@@ -118,7 +120,7 @@ export class CvsService {
    * Get cv by ID.
    * @param data The data for the request.
    * @param data.id
-   * @returns CvPublic Successful Response
+   * @returns CvPublicWithUser Successful Response
    * @throws ApiError
    */
   public static readCv(
@@ -217,6 +219,29 @@ export class CvsService {
     return __request(OpenAPI, {
       method: "GET",
       url: "/api/v1/cvs/files/list",
+    })
+  }
+
+  /**
+   * List Cv Files By Id
+   * List all cv files by cv id.
+   * @param data The data for the request.
+   * @param data.cvId
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static listCvFilesById(
+    data: CvsListCvFilesByIdData,
+  ): CancelablePromise<CvsListCvFilesByIdResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/cvs/files/list/{cv_id}",
+      path: {
+        cv_id: data.cvId,
+      },
+      errors: {
+        422: "Validation Error",
+      },
     })
   }
 

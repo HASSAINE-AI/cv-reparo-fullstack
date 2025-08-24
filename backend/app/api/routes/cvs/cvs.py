@@ -1,23 +1,27 @@
 import datetime
-import os
 import uuid
-from collections.abc import Generator
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, UploadFile
+from fastapi.params import Form
 from fastapi.responses import StreamingResponse
 from sqlmodel import func, select
-from starlette.background import BackgroundTask
 
 from app.api.deps import CurrentUser, MinioDep, SessionDep
 from app.api.routes.cvs.file_service import (
-    close_minio_response,
     delete_file,
     download_file,
     list_all_files,
 )
-from app.models.cv import Cv, CvCreate, CvPublic, CvsPublic, CvUpdate
-from app.models.models import Message
+from app.models.cv import (
+    Cv,
+    CvCreate,
+    CvPublic,
+    CvPublicWithUser,
+    CvsPublic,
+    CvUpdate,
+)
+from app.models.models import Message, User
 
 router = APIRouter(prefix="/cvs", tags=["cvs"])
 
@@ -42,17 +46,34 @@ def read_cvs(
     return CvsPublic(data=cvs, count=count)
 
 
-@router.get("/{id}", response_model=CvPublic)
+@router.get("/{id}", response_model=CvPublicWithUser)
 def read_cv(session: SessionDep, current_user: CurrentUser, id: uuid.UUID) -> Any:
     """
     Get cv by ID.
     """
-    cv = session.get(Cv, id)
-    if not cv:
+    # Use select with join to populate user data
+    statement = select(Cv, User).join(User, Cv.user_id == User.id).where(Cv.id == id)
+    result = session.exec(statement).first()
+
+    if not result:
         raise HTTPException(status_code=404, detail="Cv not found")
+
+    cv, user = result
+
     if not current_user.is_superuser and (cv.user_id != current_user.id):
         raise HTTPException(status_code=400, detail="Not enough permissions")
-    return cv
+
+    # Create CvPublicWithUser with user data
+    cv_with_user = CvPublicWithUser(
+        id=cv.id,
+        name=cv.name,
+        description=cv.description,
+        content=cv.content,
+        user_id=cv.user_id,
+        user=user,
+    )
+
+    return cv_with_user
 
 
 @router.post("/", response_model=CvPublic)
@@ -110,9 +131,13 @@ def delete_cv(session: SessionDep, current_user: CurrentUser, id: uuid.UUID) -> 
 
 
 # Files routes
-@router.post("/files/upload", response_model=Any)
+@router.post("/files/upload")
 def upload_cv_file(
-    *, current_user: CurrentUser, minio_client: MinioDep, file: UploadFile
+    *,
+    current_user: CurrentUser,
+    minio_client: MinioDep,
+    file: UploadFile,
+    cv_id: str = Form(...),
 ) -> Any:
     """
     Upload a cv file.
@@ -121,7 +146,7 @@ def upload_cv_file(
     does_bucket_exist = minio_client.bucket_exists(str(current_user.id))
     if not does_bucket_exist:
         minio_client.make_bucket(str(current_user.id))
-    file_name = str(uuid.uuid4()).split("-")[0] + "-" + (file.filename or "unknown")
+    file_name = cv_id + "-" + (file.filename or "unknown")
     minio_client.put_object(
         bucket_name=str(current_user.id),
         object_name=file_name,
@@ -140,46 +165,35 @@ def list_cv_files(*, current_user: CurrentUser, minio_client: MinioDep) -> Any:
     return list_all_files(minio_client, str(current_user.id))
 
 
+@router.get("/files/list/{cv_id}")
+def list_cv_files_by_id(
+    *, current_user: CurrentUser, minio_client: MinioDep, cv_id: str
+) -> list[dict[str, Any]]:
+    """
+    List all cv files by cv id.
+    """
+    try:
+        user_files = list_all_files(minio_client, str(current_user.id))
+        cv_files = [file for file in user_files if file["name"].startswith(cv_id)]
+        return cv_files
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.get("/files/{file_name}/download")
 def download_cv_file(
     *, current_user: CurrentUser, minio_client: MinioDep, file_name: str
-) -> Any:
+) -> StreamingResponse:
     """
     Download a cv file.
     """
     try:
-        response = download_file(minio_client, str(current_user.id), file_name)
-        if response is None:
-            raise HTTPException(status_code=404, detail="File not found")
-
+        iterator, content_type, headers = download_file(
+            minio_client, str(current_user.id), file_name
+        )
+        return StreamingResponse(iterator, media_type=content_type, headers=headers)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-
-    # Pull headers from MinIO response (fall back to sane defaults)
-    content_type = response.getheader("Content-Type") or "application/octet-stream"
-    content_len = response.getheader("Content-Length")
-    filename = os.path.basename(file_name) or "download"
-
-    # Stream generator from MinIO response
-    def chunk_iter() -> Generator[bytes, None, None]:
-        if response and hasattr(response, "stream"):
-            yield from response.stream(32 * 1024)
-        else:
-            yield b""
-
-    headers = {
-        "Content-Disposition": f'attachment; filename="{filename}"',
-    }
-    if content_len:
-        headers["Content-Length"] = content_len
-
-    return StreamingResponse(
-        chunk_iter(),
-        media_type=content_type,
-        headers=headers,
-        # Ensure the MinIO HTTPResponse is closed after the response finishes
-        background=BackgroundTask(close_minio_response, response),
-    )
 
 
 @router.delete("/files/{file_name}")

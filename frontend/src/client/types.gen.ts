@@ -2,6 +2,7 @@
 
 export type Body_cvs_upload_cv_file = {
   file: Blob | File
+  cv_id: string
 }
 
 export type Body_login_login_access_token = {
@@ -27,6 +28,15 @@ export type CvPublic = {
   content?: string | null
   id: string
   user_id: string
+}
+
+export type CvPublicWithUser = {
+  name: string
+  description?: string | null
+  content?: string | null
+  id: string
+  user_id: string
+  user: UserPublic
 }
 
 export type CvsPublic = {
@@ -156,7 +166,7 @@ export type CvsReadCvData = {
   id: string
 }
 
-export type CvsReadCvResponse = CvPublic
+export type CvsReadCvResponse = CvPublicWithUser
 
 export type CvsUpdateCvData = {
   id: string
@@ -178,6 +188,14 @@ export type CvsUploadCvFileData = {
 export type CvsUploadCvFileResponse = unknown
 
 export type CvsListCvFilesResponse = unknown
+
+export type CvsListCvFilesByIdData = {
+  cvId: string
+}
+
+export type CvsListCvFilesByIdResponse = Array<{
+  [key: string]: unknown
+}>
 
 export type CvsDownloadCvFileData = {
   fileName: string

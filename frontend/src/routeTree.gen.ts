@@ -19,8 +19,9 @@ import { Route as LayoutImport } from './routes/_layout'
 import { Route as LayoutIndexImport } from './routes/_layout/index'
 import { Route as LayoutSettingsImport } from './routes/_layout/settings'
 import { Route as LayoutItemsImport } from './routes/_layout/items'
-import { Route as LayoutCvsImport } from './routes/_layout/cvs'
 import { Route as LayoutAdminImport } from './routes/_layout/admin'
+import { Route as LayoutCvsIndexImport } from './routes/_layout/cvs/index'
+import { Route as LayoutCvsCvIdImport } from './routes/_layout/cvs/$cvId'
 
 // Create/Update Routes
 
@@ -64,13 +65,18 @@ const LayoutItemsRoute = LayoutItemsImport.update({
   getParentRoute: () => LayoutRoute,
 } as any)
 
-const LayoutCvsRoute = LayoutCvsImport.update({
-  path: '/cvs',
+const LayoutAdminRoute = LayoutAdminImport.update({
+  path: '/admin',
   getParentRoute: () => LayoutRoute,
 } as any)
 
-const LayoutAdminRoute = LayoutAdminImport.update({
-  path: '/admin',
+const LayoutCvsIndexRoute = LayoutCvsIndexImport.update({
+  path: '/cvs/',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
+const LayoutCvsCvIdRoute = LayoutCvsCvIdImport.update({
+  path: '/cvs/$cvId',
   getParentRoute: () => LayoutRoute,
 } as any)
 
@@ -102,10 +108,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutAdminImport
       parentRoute: typeof LayoutImport
     }
-    '/_layout/cvs': {
-      preLoaderRoute: typeof LayoutCvsImport
-      parentRoute: typeof LayoutImport
-    }
     '/_layout/items': {
       preLoaderRoute: typeof LayoutItemsImport
       parentRoute: typeof LayoutImport
@@ -118,6 +120,14 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutIndexImport
       parentRoute: typeof LayoutImport
     }
+    '/_layout/cvs/$cvId': {
+      preLoaderRoute: typeof LayoutCvsCvIdImport
+      parentRoute: typeof LayoutImport
+    }
+    '/_layout/cvs/': {
+      preLoaderRoute: typeof LayoutCvsIndexImport
+      parentRoute: typeof LayoutImport
+    }
   }
 }
 
@@ -126,10 +136,11 @@ declare module '@tanstack/react-router' {
 export const routeTree = rootRoute.addChildren([
   LayoutRoute.addChildren([
     LayoutAdminRoute,
-    LayoutCvsRoute,
     LayoutItemsRoute,
     LayoutSettingsRoute,
     LayoutIndexRoute,
+    LayoutCvsCvIdRoute,
+    LayoutCvsIndexRoute,
   ]),
   LoginRoute,
   RecoverPasswordRoute,
