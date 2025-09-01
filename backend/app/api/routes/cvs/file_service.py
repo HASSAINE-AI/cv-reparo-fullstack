@@ -4,7 +4,7 @@ from typing import Any
 
 from fastapi import HTTPException, UploadFile
 from minio import Minio  # type: ignore
-from minio.datatypes import BaseHTTPResponse
+from minio.datatypes import BaseHTTPResponse  # type: ignore
 
 
 def upload_file(minio_client: Minio, bucket_name: str, file: UploadFile) -> str | None:
@@ -41,6 +41,9 @@ def download_file(
         response = get_file_object(minio_client, bucket_name, file_name)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+    if response is None:
+        raise HTTPException(status_code=404, detail="File not found")
 
         # Pull headers from MinIO response (fall back to sane defaults)
     content_type = response.getheader("Content-Type") or "application/octet-stream"

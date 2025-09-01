@@ -1,6 +1,6 @@
 import datetime
 import uuid
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, UploadFile
 from fastapi.params import Form
@@ -51,14 +51,14 @@ def read_cv(session: SessionDep, current_user: CurrentUser, id: uuid.UUID) -> An
     """
     Get cv by ID.
     """
-    # Use select with join to populate user data
-    statement = select(Cv, User).join(User, Cv.user_id == User.id).where(Cv.id == id)
-    result = session.exec(statement).first()
-
-    if not result:
+    # Get CV first, then get user data
+    cv = session.get(Cv, id)
+    if not cv:
         raise HTTPException(status_code=404, detail="Cv not found")
 
-    cv, user = result
+    user = session.get(User, cv.user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
 
     if not current_user.is_superuser and (cv.user_id != current_user.id):
         raise HTTPException(status_code=400, detail="Not enough permissions")
@@ -137,7 +137,7 @@ def upload_cv_file(
     current_user: CurrentUser,
     minio_client: MinioDep,
     file: UploadFile,
-    cv_id: str = Form(...),
+    cv_id: Annotated[str, Form()],
 ) -> Any:
     """
     Upload a cv file.
@@ -174,6 +174,8 @@ def list_cv_files_by_id(
     """
     try:
         user_files = list_all_files(minio_client, str(current_user.id))
+        if user_files is None:
+            return []
         cv_files = [file for file in user_files if file["name"].startswith(cv_id)]
         return cv_files
     except Exception as e:
