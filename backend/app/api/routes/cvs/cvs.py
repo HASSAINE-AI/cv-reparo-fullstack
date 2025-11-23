@@ -1,12 +1,14 @@
 import datetime
-import os
-import tempfile
 import uuid
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Form, HTTPException, UploadFile
-from fastapi.responses import StreamingResponse
+from app.cvs.improve import generate_cv_context, improve_cv as improve_cv_agent
+from app.cvs.agents.types import CVContext
+from fastapi import APIRouter, HTTPException, UploadFile, Body, Form
 from pydantic import BaseModel
+import tempfile
+import os
+from fastapi.responses import StreamingResponse
 from sqlmodel import func, select
 
 from app.api.deps import CurrentUser, MinioDep, SessionDep
@@ -15,9 +17,6 @@ from app.api.routes.cvs.file_service import (
     download_file,
     list_all_files,
 )
-from app.cvs.agents.types import CVContext
-from app.cvs.improve import generate_cv_context
-from app.cvs.improve import improve_cv as improve_cv_agent
 from app.models.cv import (
     Cv,
     CvCreate,
@@ -216,15 +215,16 @@ def delete_cv_file(
 
 
 @router.post("/improve/context/{cv_id}", response_model=CVContext)
-async def improve_cv(*, session: SessionDep, cv_id: str) -> Any:
+async def improve_cv(
+    *, session: SessionDep, cv_id: str
+) -> Any:
     """
     Improve a cv.
     """
     cv = session.get(Cv, cv_id)
     if not cv:
         raise HTTPException(status_code=404, detail="Cv not found")
-    return await generate_cv_context(cv.content or "")
-
+    return await generate_cv_context(cv.content)
 
 class ImproveMarkdownBody(BaseModel):
     file_name: str
@@ -250,7 +250,7 @@ async def improve_cv_markdown(
 
     # Build context from stored CV content
     if body.cv_context is None:
-        cv_context = await generate_cv_context(cv.content or "")
+        cv_context = await generate_cv_context(cv.content)
     else:
         cv_context = body.cv_context
 
@@ -268,7 +268,10 @@ async def improve_cv_markdown(
                 tmp.write(chunk)
 
         # Improve the CV by providing the local file path to the agent
-        improved_md = await improve_cv_agent(pdf_path=tmp_path, cv_context=cv_context)
+        improved_md = await improve_cv_agent(
+            pdf_path=tmp_path,
+            cv_context=cv_context
+        )
         return improved_md
     finally:
         # Cleanup temp file
@@ -277,3 +280,4 @@ async def improve_cv_markdown(
                 os.unlink(tmp_path)
             except Exception:
                 pass
+    
