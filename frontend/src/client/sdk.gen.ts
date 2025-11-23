@@ -23,10 +23,6 @@ import type {
   CvsDownloadCvFileResponse,
   CvsDeleteCvFileData,
   CvsDeleteCvFileResponse,
-  CvsImproveCvData,
-  CvsImproveCvResponse,
-  CvsImproveCvMarkdownData,
-  CvsImproveCvMarkdownResponse,
   ItemsReadItemsData,
   ItemsReadItemsResponse,
   ItemsCreateItemData,
@@ -289,56 +285,6 @@ export class CvsService {
       path: {
         file_name: data.fileName,
       },
-      errors: {
-        422: "Validation Error",
-      },
-    })
-  }
-
-  /**
-   * Improve Cv
-   * Improve a cv.
-   * @param data The data for the request.
-   * @param data.cvId
-   * @returns CVContext Successful Response
-   * @throws ApiError
-   */
-  public static improveCv(
-    data: CvsImproveCvData,
-  ): CancelablePromise<CvsImproveCvResponse> {
-    return __request(OpenAPI, {
-      method: "POST",
-      url: "/api/v1/cvs/improve/context/{cv_id}",
-      path: {
-        cv_id: data.cvId,
-      },
-      errors: {
-        422: "Validation Error",
-      },
-    })
-  }
-
-  /**
-   * Improve Cv Markdown
-   * Download the user's file from MinIO, feed it to the AI improver with context,
-   * and return the improved markdown text.
-   * @param data The data for the request.
-   * @param data.cvId
-   * @param data.requestBody
-   * @returns string Successful Response
-   * @throws ApiError
-   */
-  public static improveCvMarkdown(
-    data: CvsImproveCvMarkdownData,
-  ): CancelablePromise<CvsImproveCvMarkdownResponse> {
-    return __request(OpenAPI, {
-      method: "POST",
-      url: "/api/v1/cvs/improve/markdown/{cv_id}",
-      path: {
-        cv_id: data.cvId,
-      },
-      body: data.requestBody,
-      mediaType: "application/json",
       errors: {
         422: "Validation Error",
       },

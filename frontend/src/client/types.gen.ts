@@ -14,19 +14,6 @@ export type Body_login_login_access_token = {
   client_secret?: string | null
 }
 
-/**
- * Structured context data for CV improvement tasks.
- */
-export type CVContext = {
-  target_role?: string | null
-  company_type?: string | null
-  focus_areas?: Array<string> | null
-  custom_path?: string | null
-  industry?: string | null
-  experience_level?: string | null
-  preferred_style?: string | null
-}
-
 export type CvCreate = {
   name: string
   description?: string | null
@@ -66,11 +53,6 @@ export type CvUpdate = {
 
 export type HTTPValidationError = {
   detail?: Array<ValidationError>
-}
-
-export type ImproveMarkdownBody = {
-  file_name: string
-  cv_context?: CVContext | null
 }
 
 export type ItemCreate = {
@@ -226,19 +208,6 @@ export type CvsDeleteCvFileData = {
 }
 
 export type CvsDeleteCvFileResponse = unknown
-
-export type CvsImproveCvData = {
-  cvId: string
-}
-
-export type CvsImproveCvResponse = CVContext
-
-export type CvsImproveCvMarkdownData = {
-  cvId: string
-  requestBody: ImproveMarkdownBody
-}
-
-export type CvsImproveCvMarkdownResponse = string
 
 export type ItemsReadItemsData = {
   limit?: number
