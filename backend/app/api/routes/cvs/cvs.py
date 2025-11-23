@@ -1,10 +1,12 @@
 import datetime
+import os
+import tempfile
 import uuid
 from typing import Annotated, Any
 
-from fastapi import APIRouter, HTTPException, UploadFile
-from fastapi.params import Form
+from fastapi import APIRouter, Form, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
 from sqlmodel import func, select
 
 from app.api.deps import CurrentUser, MinioDep, SessionDep
@@ -13,6 +15,9 @@ from app.api.routes.cvs.file_service import (
     download_file,
     list_all_files,
 )
+from app.cvs.agents.types import CVContext
+from app.cvs.improve import generate_cv_context
+from app.cvs.improve import improve_cv as improve_cv_agent
 from app.models.cv import (
     Cv,
     CvCreate,
@@ -101,12 +106,14 @@ def update_cv(
     """
     Update an cv.
     """
+    print("cv_in", cv_in)
     cv = session.get(Cv, id)
     if not cv:
         raise HTTPException(status_code=404, detail="Cv not found")
     if not current_user.is_superuser and (cv.user_id != current_user.id):
         raise HTTPException(status_code=400, detail="Not enough permissions")
     update_dict = cv_in.model_dump(exclude_unset=True)
+    print("update_dict", update_dict)
     update_dict["updated_at"] = datetime.datetime.now()
     cv.sqlmodel_update(update_dict)
     session.add(cv)
@@ -206,3 +213,67 @@ def delete_cv_file(
     Delete a cv file.
     """
     return delete_file(minio_client, str(current_user.id), file_name)
+
+
+@router.post("/improve/context/{cv_id}", response_model=CVContext)
+async def improve_cv(*, session: SessionDep, cv_id: str) -> Any:
+    """
+    Improve a cv.
+    """
+    cv = session.get(Cv, cv_id)
+    if not cv:
+        raise HTTPException(status_code=404, detail="Cv not found")
+    return await generate_cv_context(cv.content or "")
+
+
+class ImproveMarkdownBody(BaseModel):
+    file_name: str
+    cv_context: CVContext | None = None
+
+
+@router.post("/improve/markdown/{cv_id}", response_model=str)
+async def improve_cv_markdown(
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    minio_client: MinioDep,
+    cv_id: str,
+    body: ImproveMarkdownBody,
+) -> Any:
+    """
+    Download the user's file from MinIO, feed it to the AI improver with context,
+    and return the improved markdown text.
+    """
+    cv = session.get(Cv, cv_id)
+    if not cv:
+        raise HTTPException(status_code=404, detail="Cv not found")
+
+    # Build context from stored CV content
+    if body.cv_context is None:
+        cv_context = await generate_cv_context(cv.content or "")
+    else:
+        cv_context = body.cv_context
+
+    # Download file from MinIO and write to a temporary file path
+    iterator, content_type, _ = download_file(
+        minio_client, str(current_user.id), body.file_name
+    )
+
+    suffix = os.path.splitext(body.file_name)[1] or ".pdf"
+    tmp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+            tmp_path = tmp.name
+            for chunk in iterator:
+                tmp.write(chunk)
+
+        # Improve the CV by providing the local file path to the agent
+        improved_md = await improve_cv_agent(pdf_path=tmp_path, cv_context=cv_context)
+        return improved_md
+    finally:
+        # Cleanup temp file
+        if tmp_path and os.path.exists(tmp_path):
+            try:
+                os.unlink(tmp_path)
+            except Exception:
+                pass
